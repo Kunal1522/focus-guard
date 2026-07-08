@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Focus Guard — Dashboard</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body { max-width: 760px; margin: 0 auto; padding: 32px 24px 64px; }
+    h1 { font-size: 20px; font-weight: 700; color: var(--accent); margin-bottom: 28px; letter-spacing: .04em; }
+    h2 { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-bottom: 12px; }
+    section { margin-bottom: 36px; }
+
+    /* Session card */
+    #session-card { display: flex; align-items: center; gap: 32px; }
+    #session-card .countdown { font-size: 52px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+    #session-card .meta { flex: 1; }
+    #session-card .meta .label { font-size: 12px; color: var(--dim); margin-bottom: 4px; }
+    #session-card .meta .blocked-big { font-size: 28px; font-weight: 700; color: var(--blocked); }
+    .session-buttons { display: flex; gap: 10px; margin-top: 16px; }
+
+    /* Idle start */
+    #start-section .dur-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .dur-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--dim);
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; }
+    .dur-btn.active { border-color: var(--accent); color: var(--accent); }
+    #custom-min { width: 80px; }
+
+    /* Leave early modal overlay */
+    #leave-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65);
+      align-items: center; justify-content: center; z-index: 100; }
+    #leave-modal.open { display: flex; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 32px; max-width: 460px; width: 100%; }
+    .modal-box h3 { font-size: 18px; margin-bottom: 8px; }
+    .modal-box p  { font-size: 13px; color: var(--dim); margin-bottom: 20px; }
+    #leave-reason { width: 100%; resize: vertical; min-height: 72px; }
+    #leave-countdown-big { font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; line-height: 1; margin: 12px 0; }
+    .modal-row { display: flex; gap: 10px; margin-top: 16px; }
+    .modal-row button { flex: 1; }
+
+    /* Blocklist */
+    #blocklist-items { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; max-height: 240px; overflow-y: auto; }
+    .bl-item { display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface2); border-radius: 8px; padding: 8px 14px; }
+    .bl-item span { font-family: monospace; font-size: 13px; }
+    .bl-item button { background: none; border: none; color: var(--dim); font-size: 18px; padding: 0 4px; cursor: pointer; }
+    .bl-item button:hover { color: var(--blocked); }
+    .bl-item button:disabled { opacity: .3; cursor: not-allowed; }
+    .add-row { display: flex; gap: 8px; }
+    .add-row input { flex: 1; }
+
+    /* Activity */
+    #event-feed { display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow-y: auto; }
+    .ev { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 6px; font-size: 13px; }
+    .ev:hover { background: var(--surface2); }
+    .ev .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .ev .ts  { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ev .body { flex: 1; }
+    .dot-blocked { background: var(--blocked); }
+    .dot-pass    { background: var(--allowed); }
+    .dot-session { background: var(--accent); }
+    .dot-end     { background: var(--dim); }
+
+    /* Summary */
+    #summary-list { display: flex; flex-direction: column; gap: 6px; }
+    .sum-row { display: flex; align-items: center; gap: 10px; }
+    .sum-bar-bg { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+    .sum-bar    { height: 100%; background: var(--blocked); border-radius: 3px; }
+    .sum-count  { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--blocked); width: 32px; text-align: right; }
+    .sum-domain { font-family: monospace; font-size: 12px; color: var(--dim); width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Settings */
+    .setting-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .setting-row label { font-size: 13px; color: var(--dim); max-width: 60%; }
+    .setting-row input[type=number] { width: 80px; text-align: center; }
+    .error-msg { font-size: 12px; color: var(--blocked); margin-top: 6px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <h1>⊡ Focus Guard</h1>
+
+  <!-- ── Session ───────────────────────────────────────────────────────── -->
+  <section>
+    <h2>Session</h2>
+    <div class="card">
+
+      <!-- Running state -->
+      <div id="running-section" style="display:none">
+        <div id="session-card">
+          <div class="countdown" id="dash-countdown">--:--</div>
+          <div class="meta">
+            <div class="label">Blocked attempts</div>
+            <div class="blocked-big" id="dash-blocked">0</div>
+          </div>
+        </div>
+        <div class="session-buttons">
+          <button class="btn-danger" id="btn-leave-open">Leave Early</button>
+        </div>
+      </div>
+
+      <!-- Idle state -->
+      <div id="start-section">
+        <p style="font-size:13px;color:var(--dim);margin-bottom:16px">
+          Start a focus session. Blocked sites will redirect here for the duration.
+        </p>
+        <div class="dur-row">
+          <button class="dur-btn active" data-min="30">30m</button>
+          <button class="dur-btn" data-min="60">60m</button>
+          <button class="dur-btn" data-min="90">90m</button>
+          <button class="dur-btn" data-min="120">120m</button>
+          <input type="number" id="custom-min" min="5" max="480" placeholder="min">
+        </div>
+        <button class="btn-primary" id="btn-start" style="width:100%;padding:12px">Start Session</button>
+        <div class="error-msg" id="start-err"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Leave-early modal ─────────────────────────────────────────────── -->
+  <div id="leave-modal">
+    <div class="modal-box">
+      <h3>Leave early?</h3>
+      <p>You're in a focus session. Tell yourself why — then wait 60 seconds to confirm.</p>
+
+      <!-- Phase 1: reason -->
+      <div id="leave-phase-reason">
+        <textarea id="leave-reason" placeholder="Why are you leaving? (min 10 characters)"></textarea>
+        <div class="modal-row">
+          <button class="btn-ghost" id="btn-leave-cancel1">Stay focused</button>
+          <button class="btn-danger" id="btn-leave-next" disabled>Start 60s countdown</button>
+        </div>
+      </div>
+
+      <!-- Phase 2: countdown -->
+      <div id="leave-phase-count" style="display:none">
+        <div id="leave-countdown-big">60</div>
+        <p style="text-align:center">Think again. The session ends when the countdown does.</p>
+        <div class="modal-row">
+          <button class="btn-ghost" id="btn-leave-cancel2">Never mind, stay focused</button>
+        </div>
+      </div>
+
+      <!-- Phase 3: confirm -->
+      <div id="leave-phase-confirm" style="display:none">
+        <p style="text-align:center;margin-bottom:0">Your reason has been logged. Ready to end the session?</p>
+        <div class="modal-row">
+          <button class="btn-ghost" id="btn-leave-cancel3">Actually, stay focused</button>
+          <button class="btn-danger" id="btn-leave-confirm">End session</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Activity ─────────────────────────────────────────────────────── -->
+  <section>
+    <h2>Activity</h2>
+    <div class="card" style="padding:12px">
+      <div id="event-feed"><div style="padding:12px;color:var(--dim);font-size:13px">No events yet.</div></div>
+    </div>
+  </section>
+
+  <!-- ── Top blocked ─────────────────────────────────────────────────── -->
+  <section id="summary-section" style="display:none">
+    <h2>Top blocked this session</h2>
+    <div class="card" style="padding:16px">
+      <div id="summary-list"></div>
+    </div>
+  </section>
+
+  <!-- ── Blocklist ────────────────────────────────────────────────────── -->
+  <section>
+    <h2>Blocklist</h2>
+    <div class="card">
+      <div id="blocklist-items"></div>
+      <div class="add-row">
+        <input type="text" id="bl-input" placeholder="example.com">
+        <button class="btn-primary" id="btn-add-domain">Add</button>
+      </div>
+      <div class="error-msg" id="bl-err"></div>
+    </div>
+  </section>
+
+  <!-- ── Settings ─────────────────────────────────────────────────────── -->
+  <section>
+    <h2>Settings</h2>
+    <div class="card">
+      <div class="setting-row">
+        <label>Default session length (minutes)</label>
+        <input type="number" id="set-default-min" min="5" max="480">
+      </div>
+      <div class="setting-row">
+        <label>Pass friction (seconds to wait before access granted)</label>
+        <input type="number" id="set-pass-friction" min="5" max="300">
+      </div>
+      <div class="setting-row">
+        <label>Leave friction (seconds to wait before early exit)</label>
+        <input type="number" id="set-leave-friction" min="10" max="600">
+      </div>
+      <button class="btn-primary" id="btn-save-settings">Save settings</button>
+      <div class="error-msg" id="settings-err"></div>
+    </div>
+  </section>
+
+  <script src="dashboard.js" type="module"></script>
+</body>
+</html>

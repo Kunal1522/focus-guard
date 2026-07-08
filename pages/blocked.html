@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Focus Guard — Blocked</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .wrap { max-width: 520px; width: 100%; padding: 24px; text-align: center; }
+    .icon { font-size: 56px; margin-bottom: 16px; }
+    .domain { font-size: 22px; font-weight: 700; color: var(--accent); margin-bottom: 6px; word-break: break-all; }
+    .timer { font-size: 14px; color: var(--dim); margin-bottom: 6px; }
+    .count { font-size: 13px; color: var(--blocked); margin-bottom: 28px; min-height: 20px; }
+    .actions { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .actions button { width: 260px; }
+    #friction-box { display: none; flex-direction: column; align-items: center; gap: 12px; }
+    #friction-num { font-size: 64px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); line-height: 1; }
+    #friction-label { font-size: 13px; color: var(--dim); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="icon">🛑</div>
+  <div class="domain" id="domain">blocked</div>
+  <div class="timer" id="timer"></div>
+  <div class="count" id="count"></div>
+
+  <div class="actions" id="actions">
+    <button class="btn-ghost" id="btn-back">← Back to work</button>
+    <button class="btn-primary" id="btn-pass">I need this for work</button>
+  </div>
+
+  <div id="friction-box">
+    <div id="friction-num">20</div>
+    <div id="friction-label">Think for a second. Is this really work?</div>
+    <button class="btn-ghost" id="btn-cancel">Cancel — stay focused</button>
+  </div>
+</div>
+<script src="blocked.js" type="module"></script>
+</body>
+</html>

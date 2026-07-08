@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Focus Guard</title>
+  <link rel="stylesheet" href="../pages/shared.css">
+  <style>
+    body { width: 300px; padding: 20px; }
+    h1   { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--accent); letter-spacing: .04em; }
+
+    /* Idle */
+    #idle-view .duration-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    #idle-view .dur-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--dim);
+      padding: 6px 10px; border-radius: 6px; font-size: 13px; }
+    #idle-view .dur-btn.active { border-color: var(--accent); color: var(--accent); }
+    #idle-view input[type=number] { width: 72px; padding: 6px 8px; font-size: 13px; }
+    #idle-view .start-btn { width: 100%; margin-top: 10px; padding: 10px; font-size: 14px; }
+
+    /* Running */
+    #running-view { text-align: center; }
+    #running-view .countdown { font-size: 42px; font-weight: 700; font-variant-numeric: tabular-nums;
+      color: var(--accent); margin: 10px 0 4px; }
+    #running-view .block-count { font-size: 12px; color: var(--blocked); margin-bottom: 14px; }
+    #running-view .row { display: flex; gap: 8px; justify-content: center; }
+    #running-view button { font-size: 12px; padding: 7px 14px; }
+    .dash-link { font-size: 12px; color: var(--dim); display: block; text-align: center; margin-top: 12px; }
+    .dash-link:hover { color: var(--text); }
+    .error { font-size: 12px; color: var(--blocked); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>⊡ Focus Guard</h1>
+
+  <div id="idle-view">
+    <div class="duration-row">
+      <button class="dur-btn active" data-min="30">30m</button>
+      <button class="dur-btn" data-min="60">60m</button>
+      <button class="dur-btn" data-min="90">90m</button>
+      <button class="dur-btn" data-min="120">120m</button>
+      <input type="number" id="custom-min" min="5" max="480" placeholder="min">
+    </div>
+    <button class="btn-primary start-btn" id="btn-start">Start Session</button>
+    <div class="error" id="start-error"></div>
+  </div>
+
+  <div id="running-view" style="display:none">
+    <div style="font-size:12px;color:var(--dim)">Session in progress</div>
+    <div class="countdown" id="countdown">--:--</div>
+    <div class="block-count" id="block-count"></div>
+    <div class="row">
+      <button class="btn-danger" id="btn-leave">Leave Early</button>
+    </div>
+    <a class="dash-link" id="dash-link" href="#">Open Dashboard ↗</a>
+  </div>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
